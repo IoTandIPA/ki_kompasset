@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI-kompasset — Strategisk verktøy</title>
+<style>
+  :root {
+    --orange: #E8651A;
+    --orange-light: #F5946A;
+    --orange-pale: #FDF0E8;
+    --dark: #1A1A2E;
+    --dark-mid: #16213E;
+    --mid: #2C3E6B;
+    --light-bg: #F8F9FC;
+    --text: #1A1A2E;
+    --text-muted: #6B7280;
+    --border: #E5E7EB;
+    --green: #10B981;
+    --red: #EF4444;
+    --blue: #3B82F6;
+    --purple: #8B5CF6;
+    --white: #FFFFFF;
+    --shadow: 0 4px 24px rgba(26,26,46,0.10);
+    --shadow-lg: 0 8px 40px rgba(26,26,46,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--light-bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, var(--dark) 0%, var(--mid) 100%);
+    color: white;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-lg);
+  }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-compass {
+    width: 40px; height: 40px;
+    background: var(--orange);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.3px; }
+  .header p { font-size: 0.8rem; color: rgba(255,255,255,0.6); }
+  .header-meta { font-size: 0.75rem; color: rgba(255,255,255,0.4); text-align: right; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    background: rgba(255,255,255,0.1);
+    height: 3px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--orange);
+    transition: width 0.5s ease;
+  }
+
+  /* ── STEP INDICATOR ── */
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 24px 32px 0;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .step-dot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: default;
+  }
+  .step-dot .dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+  .step-dot.active .dot { background: var(--orange); color: white; }
+  .step-dot.done .dot { background: var(--green); color: white; }
+  .step-dot .label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .step-dot.active .label { color: var(--orange); font-weight: 600; }
+  .step-dot.done .label { color: var(--green); }
+  .step-line {
+    width: 60px;
+    height: 2px;
+    background: var(--border);
+    margin-bottom: 22px;
+    transition: background 0.3s;
+  }
+  .step-line.done { background: var(--green); }
+
+  /* ── MAIN CARD ── */
+  .main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+
+  .card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card-header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-header .step-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--orange);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .card-header h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 6px;
+  }
+  .card-header p {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .card-body { padding: 28px 32px; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── INTRO ── */
+  .intro-hero {
+    background: linear-gradient(135deg, var(--dark) 0%, var(--mid) 100%);
+    color: white;
+    padding: 40px 32px;
+    text-align: center;
+  }
+  .intro-hero .compass-icon {
+    width: 80px; height: 80px;
+    background: var(--orange);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 20px;
+    box-shadow: 0 0 40px rgba(232,101,26,0.4);
+  }
+  .intro-hero h2 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    letter-spacing: -0.5px;
+  }
+  .intro-hero p {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.6;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .intro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .intro-card {
+    background: var(--light-bg);
+    border-radius: 12px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .intro-card .icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .intro-card h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+  .intro-card p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+
+  /* ── INPUT STYLES ── */
+  label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--dark); margin-bottom: 6px; }
+  input[type="text"], textarea, select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    color: var(--text);
+    background: white;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(232,101,26,0.1);
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .form-group { margin-bottom: 20px; }
+  .form-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 5px; }
+
+  /* ── DIAGNOSTIC QUESTIONS ── */
+  .question-block {
+    background: var(--light-bg);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1.5px solid var(--border);
+    transition: border-color 0.2s;
+  }
+  .question-block:hover { border-color: var(--orange-light); }
+  .question-block .q-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .question-block .q-text {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--dark);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+  .question-block .q-desc {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  /* Slider */
+  .slider-container { position: relative; }
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--orange) 0%, var(--orange) 50%, var(--border) 50%, var(--border) 100%);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 2px 8px rgba(232,101,26,0.4);
+    cursor: pointer;
+  }
+  .slider-value {
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--orange);
+    margin-top: 6px;
+  }
+
+  /* Radio options */
+  .radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+  }
+  .radio-option:hover { border-color: var(--orange-light); background: var(--orange-pale); }
+  .radio-option.selected { border-color: var(--orange); background: var(--orange-pale); }
+  .radio-option input[type="radio"] { display: none; }
+  .radio-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .radio-option.selected .radio-dot {
+    border-color: var(--orange);
+    background: var(--orange);
+  }
+  .radio-option.selected .radio-dot::after {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: white;
+  }
+  .radio-option .radio-text { flex: 1; }
+  .radio-option .radio-text strong { font-size: 0.88rem; display: block; margin-bottom: 2px; }
+  .radio-option .radio-text span { font-size: 0.78rem; color: var(--text-muted); }
+
+  /* ── SEPARABILITY TYPES ── */
+  .sep-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .sep-card {
+    border-radius: 10px;
+    padding: 14px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+    text-align: center;
+  }
+  .sep-card:hover { border-color: var(--orange-light); }
+  .sep-card.selected { border-color: var(--orange); background: var(--orange-pale); }
+  .sep-card .sep-icon { font-size: 24px; margin-bottom: 8px; }
+  .sep-card h4 { font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
+  .sep-card p { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
+
+  /* ── COMPASS VISUAL ── */
+  .compass-container {
+    position: relative;
+    margin: 0 auto;
+  }
+  #compassCanvas {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+  }
+  .compass-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .legend-item {
+    border-radius: 10px;
+    padding: 14px;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .legend-item:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .legend-item.q1 { background: #EFF6FF; border-color: #BFDBFE; }
+  .legend-item.q2 { background: #F0FDF4; border-color: #BBF7D0; }
+  .legend-item.q3 { background: #FFF7ED; border-color: #FED7AA; }
+  .legend-item.q4 { background: #FAF5FF; border-color: #E9D5FF; }
+  .legend-item.active-q { box-shadow: 0 0 0 3px var(--orange); }
+  .legend-item .q-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 4px; }
+  .legend-item.q1 .q-num { color: #3B82F6; }
+  .legend-item.q2 .q-num { color: #10B981; }
+  .legend-item.q3 .q-num { color: #F97316; }
+  .legend-item.q4 .q-num { color: #8B5CF6; }
+  .legend-item h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+  .legend-item p { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
+
+  /* ── RESULT PANEL ── */
+  .result-hero {
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+  .result-hero .q-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .result-hero h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 8px; }
+  .result-hero .subtitle { font-size: 0.95rem; opacity: 0.8; }
+
+  .result-q1 { background: linear-gradient(135deg, #EFF6FF, #DBEAFE); }
+  .result-q2 { background: linear-gradient(135deg, #F0FDF4, #DCFCE7); }
+  .result-q3 { background: linear-gradient(135deg, #FFF7ED, #FFEDD5); }
+  .result-q4 { background: linear-gradient(135deg, #FAF5FF, #F3E8FF); }
+
+  .result-section {
+    background: var(--light-bg);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .result-section h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .result-section ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .result-section ul li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .result-section ul li::before {
+    content: '→';
+    color: var(--orange);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .danger-box {
+    background: #FEF2F2;
+    border: 1.5px solid #FECACA;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .danger-box .icon { font-size: 20px; flex-shrink: 0; }
+  .danger-box h4 { font-size: 0.88rem; font-weight: 700; color: #DC2626; margin-bottom: 4px; }
+  .danger-box p { font-size: 0.82rem; color: #7F1D1D; line-height: 1.5; }
+
+  .insight-box {
+    background: #EFF6FF;
+    border: 1.5px solid #BFDBFE;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .insight-box .icon { font-size: 20px; flex-shrink: 0; }
+  .insight-box h4 { font-size: 0.88rem; font-weight: 700; color: #1D4ED8; margin-bottom: 4px; }
+  .insight-box p { font-size: 0.82rem; color: #1E3A8A; line-height: 1.5; }
+
+  /* ── NEXT STEPS ── */
+  .next-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .next-step-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px;
+    background: white;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .next-step-item h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 3px; }
+  .next-step-item p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+
+  /* ── WORKSHEET EXPORT ── */
+  .decision-summary {
+    background: var(--light-bg);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .ds-header {
+    background: var(--dark);
+    color: white;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .ds-row {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .ds-row:last-child { border-bottom: none; }
+  .ds-key {
+    width: 160px;
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-right: 1px solid var(--border);
+    background: var(--light-bg);
+  }
+  .ds-val {
+    flex: 1;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  /* ── AXIS SUMMARY BARS ── */
+  .axis-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .axis-bar-item h4 { font-size: 0.82rem; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .bar-track {
+    height: 10px;
+    background: var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    background: var(--orange);
+    transition: width 1s ease;
+  }
+  .axis-bar-item .axis-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: var(--orange);
+    color: white;
+    box-shadow: 0 4px 14px rgba(232,101,26,0.3);
+  }
+  .btn-primary:hover {
+    background: #D05514;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(232,101,26,0.4);
+  }
+  .btn-secondary {
+    background: white;
+    color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--light-bg); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--orange);
+    padding: 8px 16px;
+    font-size: 0.85rem;
+  }
+  .btn-ghost:hover { background: var(--orange-pale); }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+
+  /* ── TOOLTIP ── */
+  .tooltip-wrap { position: relative; display: inline-block; }
+  .tooltip-icon {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: help;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .tooltip-box {
+    position: absolute;
+    bottom: 130%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--dark);
+    color: white;
+    font-size: 0.75rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    width: 220px;
+    line-height: 1.5;
+    z-index: 100;
+    display: none;
+    pointer-events: none;
+  }
+  .tooltip-wrap:hover .tooltip-box { display: block; }
+
+  /* ── PRINT ── */
+  .print-btn {
+    background: var(--dark);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+  }
+  .print-btn:hover { background: var(--mid); }
+
+  /* ── DECISIONS LIST ── */
+  .decisions-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .decision-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--light-bg);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .decision-chip .q-tag {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+  .decision-chip .chip-actions { display: flex; gap: 6px; }
+  .chip-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: white;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text);
+  }
+  .chip-btn:hover { background: var(--orange-pale); border-color: var(--orange-light); }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .footer a { color: var(--orange); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .intro-grid { grid-template-columns: 1fr; }
+    .sep-grid { grid-template-columns: 1fr; }
+    .compass-legend { grid-template-columns: 1fr; }
+    .card-body, .card-header { padding: 18px; }
+    .step-line { width: 30px; }
+    .step-dot .label { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-brand">
+    <div class="header-compass">🧭</div>
+    <div>
+      <h1>KI-kompasset</h1>
+      <p>Et strategisk verktøy for KI-implementering</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    Berge & Knudsen, NHH<br>
+    <span id="sessionDecisions">0 beslutninger kartlagt</span>
+  </div>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+<!-- STEP INDICATOR -->
+<div class="step-indicator" id="stepIndicator">
+  <div class="step-dot active" id="sdot-0">
+    <div class="dot">1</div>
+    <div class="label">Introduksjon</div>
+  </div>
+  <div class="step-line" id="sline-0"></div>
+  <div class="step-dot" id="sdot-1">
+    <div class="dot">2</div>
+    <div class="label">Beslutning</div>
+  </div>
+  <div class="step-line" id="sline-1"></div>
+  <div class="step-dot" id="sdot-2">
+    <div class="dot">3</div>
+    <div class="label">Separabilitet</div>
+  </div>
+  <div class="step-line" id="sline-2"></div>
+  <div class="step-dot" id="sdot-3">
+    <div class="dot">4</div>
+    <div class="label">Målklarhet</div>
+  </div>
+  <div class="step-line" id="sline-3"></div>
+  <div class="step-dot" id="sdot-4">
+    <div class="dot">5</div>
+    <div class="label">Kompasset</div>
+  </div>
+  <div class="step-line" id="sline-4"></div>
+  <div class="step-dot" id="sdot-5">
+    <div class="dot">6</div>
+    <div class="label">Konklusjoner</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- ═══════════════════════════════════════
+     SCREEN 0: INTRO
+═══════════════════════════════════════ -->
+<div class="screen active" id="screen-0">
+  <div class="card">
+    <div class="intro-hero">
+      <div class="compass-icon">🧭</div>
+      <h2>Velkommen til KI-kompasset</h2>
+      <p>Basert på forskning fra NHH hjelper dette verktøyet deg å diagnostisere hvilken rolle KI bør spille i konkrete beslutningsprosesser — slik at KI-satsinger underbygger, i stedet for undergraver, din strategi.</p>
+    </div>
+    <div class="card-body">
+      <div class="intro-grid">
+        <div class="intro-card">
+          <div class="icon" style="background:#EFF6FF">🎯</div>
+          <div>
+            <h3>To kritiske dimensjoner</h3>
+            <p>Rammeverket hviler på <strong>separabilitet</strong> (kan KI brukes uten menneskelig skjønn?) og <strong>målklarhet</strong> (kan målet formuleres som en regel?).</p>
+          </div>
+        </div>
+        <div class="intro-card">
+          <div class="icon" style="background:#F0FDF4">🗺️</div>
+          <div>
+            <h3>Fire idealtypiske roller</h3>
+            <p>Forsterket skjønn, Automatisert beslutning, Utforskende støtte og Strategisk autonomi — én per kvadrant i kompasset.</p>
+          </div>
+        </div>
+        <div class="intro-card">
+          <div class="icon" style="background:#FFF7ED">⚠️</div>
+          <div>
+            <h3>Unngå feildiagnoser</h3>
+            <p>95% av KI-initiativer feiler. Verktøyet hjelper deg å unngå de vanligste fallgruvene ved å løpe i feil retning.</p>
+          </div>
+        </div>
+        <div class="intro-card">
+          <div class="icon" style="background:#FAF5FF">🏆</div>
+          <div>
+            <h3>Bygg konkurransefortrinn</h3>
+            <p>Korrekt diagnose er forutsetningen for at KI-implementeringen styrker verdiforslaget ditt fremfor å undergrave det.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="orgName">Din virksomhet / organisasjon</label>
+        <input type="text" id="orgName" placeholder="F.eks. Bergens Sparebank, Aftenposten, Ruter AS…">
+      </div>
+
+      <div class="form-group">
+        <label for="facilitatorName">Fasilitator / deltaker (valgfritt)</label>
+        <input type="text" id="facilitatorName" placeholder="Ditt navn">
+      </div>
+
+      <div class="action-row">
+        <div style="font-size:0.8rem; color:var(--text-muted)">
+          Du kan analysere flere beslutningsprosesser i én sesjon
+        </div>
+        <button class="btn btn-primary" onclick="goTo(1)">
+          Start diagnose →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN 1: BESLUTNING
+═══════════════════════════════════════ -->
+<div class="screen" id="screen-1">
+  <div class="card">
+    <div class="card-header">
+      <div class="step-label">Steg 1 av 4 — Beslutningsdiagnose</div>
+      <h2>Beskriv beslutningsprosessen</h2>
+      <p>Velg én konkret beslutningsprosess der dere vurderer å ta i bruk KI. Jo mer spesifikk du er, desto mer presist blir kompasset.</p>
+    </div>
+    <div class="card-body">
+
+      <div class="form-group">
+        <label for="decisionName">Navn på beslutningsprosessen</label>
+        <input type="text" id="decisionName" placeholder="F.eks. Kredittvurdering, Innholdsplanlegging, Rekrutteringssøk…">
+        <div class="form-hint">Bruk et konkret og beskrivende navn</div>
+      </div>
+
+      <div class="form-group">
+        <label for="decisionDesc">Hva innebærer denne beslutningen i dag?</label>
+        <textarea id="decisionDesc" placeholder="Beskriv hvem som tar beslutningen, hvilke data som brukes, og hva utfallet er…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="decisionFreq">Hyppighet og skala</label>
+        <div class="radio-group" id="freqGroup">
+          <label class="radio-option" onclick="selectRadio('freq','once')">
+            <input type="radio" name="freq" value="once">
+            <div class="radio-dot"></div>
+            <div class="radio-text">
+              <strong>Sjelden / unike beslutninger</strong>
+              <span>Tas noen ganger per år, krever mye kontekst</span>
+            </div>
+          </label>
+          <label class="radio-option" onclick="selectRadio('freq','regular')">
+            <input type="radio" name="freq" value="regular">
+            <div class="radio-dot"></div>
+            <div class="radio-text">
+              <strong>Regelmessig / ukentlig</strong>
+              <span>Tilbakevendende, men med variasjon mellom tilfeller</span>
+            </div>
+          </label>
+          <label class="radio-option" onclick="selectRadio('freq','high')">
+            <input type="radio" name="freq" value="high">
+            <div class="radio-dot"></div>
+            <div class="radio-text">
+              <strong>Høyvolum / automatiserbar skala</strong>
+              <span>Hundrevis eller tusenvis av beslutninger per dag</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="stakeholders">Hvem berøres av beslutningen?</label>
+        <input type="text" id="stakeholders" placeholder="F.eks. kunder, ansatte, leverandører, samfunnet…">
+      </div>
+
+      <div class="form-group">
+        <label>Kjernen i verdiforslaget <span class="tooltip-wrap"><span class="tooltip-icon">?</span><span class="tooltip-box">Hva er det kundene egentlig betaler for / verdsetter? Er det vurderingen, ekspertisen, eller bare utfallet?</span></span></label>
+        <textarea id="valueProposition" placeholder="Hva er det kundene/brukerne faktisk verdsetter i denne beslutningsprosessen? Ekspertise? Hurtighet? Trygghet? Tillit?"></textarea>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-secondary" onclick="goTo(0)">← Tilbake</button>
+        <button class="btn btn-primary" onclick="goTo(2)">Neste: Separabilitet →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN 2: SEPARABILITET
+═══════════════════════════════════════ -->
+<div class="screen" id="screen-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="step-label">Steg 2 av 4 — Separabilitet</div>
+      <h2>Kan prediksjon skilles fra menneskelig skjønn?</h2>
+      <p>Separabilitet vurderer i hvilken grad KI-prediksjon kan brukes uten menneskelig vurdering i beslutningen. Lav separabilitet = menneskelig skjønn er uunnværlig. Høy separabilitet = KI kan ta beslutningen direkte.</p>
+    </div>
+    <div class="card-body">
+
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">Det finnes tre grunner til lav separabilitet. Vurder alle tre for din beslutning:</p>
+
+      <div class="question-block">
+        <div class="q-label">Type 1 — Teknisk separabilitet</div>
+        <div class="q-text">I hvilken grad er KI teknisk god nok til å ta denne beslutningen alene?</div>
+        <div class="q-desc">Er prediksjonsoppgaven veldefinert nok til at KI kan gjøre det presist? Eller er det stor risiko for hallusinering, skjevheter eller feil som krever menneskelig korreksjon?</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>KI er ikke god nok (lav separabilitet)</span>
+            <span>KI er mer enn presis nok (høy separabilitet)</span>
+          </div>
+          <input type="range" id="sep1" min="0" max="100" value="50" oninput="updateSlider('sep1','sep1val')">
+          <div class="slider-value" id="sep1val">50</div>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div class="q-label">Type 2 — Legitimitetsbasert separabilitet</div>
+        <div class="q-text">Krever beslutningen menneskelig ansvar og eierskap?</div>
+        <div class="q-desc">Vil en god beslutning miste legitimitet hvis ingen menneske stod ansvarlig for den? Er det nødvendig at noen kan stilles til ansvar — etisk, organisatorisk eller overfor kunder?</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>Menneskelig ansvar er avgjørende (lav separabilitet)</span>
+            <span>Legitimitet krever ikke menneske (høy separabilitet)</span>
+          </div>
+          <input type="range" id="sep2" min="0" max="100" value="50" oninput="updateSlider('sep2','sep2val')">
+          <div class="slider-value" id="sep2val">50</div>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div class="q-label">Type 3 — Regulatorisk separabilitet</div>
+        <div class="q-text">Krever lovgivning menneskelig involvering?</div>
+        <div class="q-desc">Er det regulatoriske krav (f.eks. GDPR Artikkel 22, finansregulering, sektorkrav) som lovpålegger menneskelig vurdering uavhengig av KIs evner?</div>
+        <div class="radio-group" id="reg-group">
+          <label class="radio-option" onclick="selectRadio('reg','no')">
+            <input type="radio" name="reg" value="no">
+            <div class="radio-dot"></div>
+            <div class="radio-text">
+              <strong>Ingen regulatoriske krav om menneskelig vurdering</strong>
+              <span>Vi er ikke kjent med slike krav for denne beslutningen (høy separabilitet)</span>
+            </div>
+          </label>
+          <label class="radio-option" onclick="selectRadio('reg','partial')">
+            <input type="radio" name="reg" value="partial">
+            <div class="radio-dot"></div>
+            <div class="radio-text">
+              <strong>Noen krav — f.eks. rett til innsyn eller klage</strong>
+              <span>Det finnes krav, men de blokkerer ikke KI-automatisering helt (middels)</span>
+            </div>
+          </label>
+          <label class="radio-option" onclick="selectRadio('reg','full')">
+            <input type="radio" name="reg" value="full">
+            <div class="radio-dot"></div>
+            <div class="radio-text">
+              <strong>Klare krav: menneskelig vurdering er lovpålagt</strong>
+              <span>F.eks. GDPR §22 om automatiserte beslutninger med rettsvirkning (lav separabilitet)</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div class="q-label">Samlet vurdering</div>
+        <div class="q-text">Sett det hele under ett: Hva er din samlede vurdering av separabiliteten?</div>
+        <div class="q-desc">Ta hensyn til alle tre typene. En enkelt «nei» på legitimitets- eller regulatorisk separabilitet kan bety lav total separabilitet selv om KI teknisk sett er god nok.</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>← Lav separabilitet</span>
+            <span>Høy separabilitet →</span>
+          </div>
+          <input type="range" id="sepFinal" min="0" max="100" value="50" oninput="updateSlider('sepFinal','sepFinalVal')">
+          <div class="slider-value" id="sepFinalVal">50 — Middels</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notater / begrunnelse for separabilitetsvurderingen</label>
+        <textarea id="sepNotes" placeholder="Hva er de viktigste argumentene for/mot høy separabilitet i denne beslutningen?"></textarea>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-secondary" onclick="goTo(1)">← Tilbake</button>
+        <button class="btn btn-primary" onclick="goTo(3)">Neste: Målklarhet →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN 3: MÅLKLARHET
+═══════════════════════════════════════ -->
+<div class="screen" id="screen-3">
+  <div class="card">
+    <div class="card-header">
+      <div class="step-label">Steg 3 av 4 — Målklarhet</div>
+      <h2>Kan målet formuleres som en regel?</h2>
+      <p>Målklarhet handler om i hvilken grad det organisatoriske målet kan uttrykkes presist og stabilt på tvers av situasjoner. Uklare mål øker risikoen for at KI optimaliserer feil ting.</p>
+    </div>
+    <div class="card-body">
+
+      <div class="question-block">
+        <div class="q-label">Presisjon</div>
+        <div class="q-text">Kan målet formuleres eksakt og målbart?</div>
+        <div class="q-desc">Er det ett klart mål som kan tallfestes, eller er det diffust og kontekstuelt? (F.eks. «minimere mislighold» er presist; «opprettholde tillit» er diffust)</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>Diffust / vanskelig å formulere (lav)</span>
+            <span>Presist og målbart (høy)</span>
+          </div>
+          <input type="range" id="goal1" min="0" max="100" value="50" oninput="updateSlider('goal1','goal1val')">
+          <div class="slider-value" id="goal1val">50</div>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div class="q-label">Stabilitet</div>
+        <div class="q-text">Er målet stabilt på tvers av situasjoner og over tid?</div>
+        <div class="q-desc">Gjelder det samme målet alltid, eller varierer det med kontekst, tid, person eller situasjon?</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>Svært kontekstuelt og variabelt (lav)</span>
+            <span>Konsistent og stabilt (høy)</span>
+          </div>
+          <input type="range" id="goal2" min="0" max="100" value="50" oninput="updateSlider('goal2','goal2val')">
+          <div class="slider-value" id="goal2val">50</div>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div class="q-label">Kompatibilitet</div>
+        <div class="q-text">Finnes det konkurrerende mål som trekker i ulike retninger?</div>
+        <div class="q-desc">Uber-eksemplet: operasjonell effektivitet vs. rettferdig pris. Avisen: engasjement/klikk vs. redaksjonell troverdighet. Konflikterende mål senker målklarheten.</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>Mange motstridende hensyn (lav)</span>
+            <span>Ét dominant, konfliktfritt mål (høy)</span>
+          </div>
+          <input type="range" id="goal3" min="0" max="100" value="50" oninput="updateSlider('goal3','goal3val')">
+          <div class="slider-value" id="goal3val">50</div>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div class="q-label">Konsistens med verdiforslaget</div>
+        <div class="q-text">Hvor godt samsvarer det operative KI-målet med det kundene faktisk verdsetter?</div>
+        <div class="q-desc">Risikoen er å optimalisere et operasjonelt mål som ikke reflekterer det kundene egentlig verdsetter — som Uber som optimaliserte marginer fremfor kundenes oppfattelse av rettferdighet.</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>Stort gap mellom KI-mål og verdiforslag (lav)</span>
+            <span>KI-mål styrker verdiforslaget direkte (høy)</span>
+          </div>
+          <input type="range" id="goal4" min="0" max="100" value="50" oninput="updateSlider('goal4','goal4val')">
+          <div class="slider-value" id="goal4val">50</div>
+        </div>
+      </div>
+
+      <div class="question-block">
+        <div class="q-label">Samlet vurdering</div>
+        <div class="q-text">Hva er din samlede vurdering av målklarheten?</div>
+        <div class="q-desc">Kan du formulere et KI-mål i dag som dere er trygge på optimaliserer det dere faktisk vil oppnå?</div>
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>← Lav målklarhet</span>
+            <span>Høy målklarhet →</span>
+          </div>
+          <input type="range" id="goalFinal" min="0" max="100" value="50" oninput="updateSlider('goalFinal','goalFinalVal')">
+          <div class="slider-value" id="goalFinalVal">50 — Middels</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notater / begrunnelse for målklarhetsvurderingen</label>
+        <textarea id="goalNotes" placeholder="Hva er de viktigste utfordringene eller styrkene med målklarheten?"></textarea>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-secondary" onclick="goTo(2)">← Tilbake</button>
+        <button class="btn btn-primary" onclick="goTo(4)">Se kompasset →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN 4: KOMPASSET (VISUALISERING)
+═══════════════════════════════════════ -->
+<div class="screen" id="screen-4">
+  <div class="card">
+    <div class="card-header">
+      <div class="step-label">Steg 4 av 4 — KI-kompasset</div>
+      <h2 id="compassTitle">Kompassdiagnose</h2>
+      <p id="compassSubtitle">Basert på dine vurderinger er beslutningen plassert i kompasset nedenfor.</p>
+    </div>
+    <div class="card-body">
+
+      <!-- Axis summary bars -->
+      <div class="axis-bars">
+        <div class="axis-bar-item">
+          <h4>
+            <span>Separabilitet</span>
+            <span id="sepScore" style="color:var(--orange)">50 / 100</span>
+          </h4>
+          <div class="bar-track"><div class="bar-fill" id="sepBar" style="width:50%"></div></div>
+          <div class="axis-labels"><span>Lav (menneske nødvendig)</span><span>Høy (KI kan beslutte)</span></div>
+        </div>
+        <div class="axis-bar-item">
+          <h4>
+            <span>Målklarhet</span>
+            <span id="goalScore" style="color:var(--orange)">50 / 100</span>
+          </h4>
+          <div class="bar-track"><div class="bar-fill" id="goalBar" style="width:50%"></div></div>
+          <div class="axis-labels"><span>Lav (diffust mål)</span><span>Høy (presist mål)</span></div>
+        </div>
+      </div>
+
+      <!-- Canvas compass -->
+      <div class="compass-container">
+        <canvas id="compassCanvas" width="560" height="440"></canvas>
+      </div>
+
+      <!-- Legend -->
+      <div class="compass-legend" id="compassLegend">
+        <div class="legend-item q1" id="leg-q1">
+          <div class="q-num">Kvadrant I</div>
+          <h4>🎯 Forsterket skjønn</h4>
+          <p>KI støtter, mennesket står ansvarlig. Høy målklarhet, lav separabilitet. Bruk KI til å flagge avvik og foreslå risikoområder.</p>
+        </div>
+        <div class="legend-item q2" id="leg-q2">
+          <div class="q-num">Kvadrant II</div>
+          <h4>⚡ Automatisert beslutning</h4>
+          <p>KI beslutter, mennesket håndterer unntak. Høy målklarhet og høy separabilitet. Effektiviser rundt KI-prediksjoner.</p>
+        </div>
+        <div class="legend-item q3" id="leg-q3">
+          <div class="q-num">Kvadrant III</div>
+          <h4>🔭 Utforskende støtte</h4>
+          <p>KI gir innsikt, mennesket definerer mål. Lav målklarhet og lav separabilitet. Bruk prediksjoner utforskende, ikke styrende.</p>
+        </div>
+        <div class="legend-item q4" id="leg-q4">
+          <div class="q-num">Kvadrant IV</div>
+          <h4>🧩 Strategisk autonomi</h4>
+          <p>KI handler innenfor strategisk definerte rammer. Lav målklarhet, høy separabilitet. Definer nøye hvilke mål KI optimaliserer mot.</p>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-secondary" onclick="goTo(3)">← Juster vurderinger</button>
+        <button class="btn btn-primary" onclick="goTo(5)">Se konklusjoner →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCREEN 5: KONKLUSJONER
+═══════════════════════════════════════ -->
+<div class="screen" id="screen-5">
+  <div class="card">
+    <div class="card-header">
+      <div class="step-label">Konklusjoner — Strategiske implikasjoner</div>
+      <h2 id="resultTitle">Diagnose: <span id="resultQuadrantName"></span></h2>
+      <p id="resultSub"></p>
+    </div>
+    <div class="card-body">
+
+      <!-- Decision summary -->
+      <div class="decision-summary" id="decisionSummary">
+        <div class="ds-header">📋 BESLUTNINGSSAMMENDRAG</div>
+        <div class="ds-row">
+          <div class="ds-key">Virksomhet</div>
+          <div class="ds-val" id="sum-org">—</div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-key">Beslutning</div>
+          <div class="ds-val" id="sum-dec">—</div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-key">Verdiforslag</div>
+          <div class="ds-val" id="sum-val">—</div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-key">Separabilitet</div>
+          <div class="ds-val" id="sum-sep">—</div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-key">Målklarhet</div>
+          <div class="ds-val" id="sum-goal">—</div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-key">Kvadrant</div>
+          <div class="ds-val" id="sum-quad">—</div>
+        </div>
+      </div>
+
+      <!-- Result hero -->
+      <div class="result-hero" id="resultHero">
+        <div class="q-badge" id="resultBadge"></div>
+        <h2 id="resultH2"></h2>
+        <div class="subtitle" id="resultSubtitle"></div>
+      </div>
+
+      <!-- Dynamic content injected here -->
+      <div id="resultContent"></div>
+
+      <!-- Next steps -->
+      <div class="result-section">
+        <h3>🗺️ Veien videre — strategiske neste steg</h3>
+        <div class="next-steps" id="nextSteps"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Add another decision -->
+      <div style="background:var(--orange-pale); border-radius:12px; padding:18px; margin-bottom:16px;">
+        <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:6px; color:var(--dark);">📌 Kartlegg en ny beslutning</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Bruk verktøyet på en ny beslutningsprosess i virksomheten for å bygge et helhetlig KI-bilde.</p>
+        <button class="btn btn-primary" onclick="newDecision()" style="margin-right:10px">+ Ny beslutning</button>
+        <button class="print-btn" onclick="window.print()">🖨️ Skriv ut / Lagre PDF</button>
+      </div>
+
+      <!-- Previous decisions -->
+      <div id="prevDecisions" style="display:none">
+        <div class="result-section">
+          <h3>📊 Kartlagte beslutninger denne sesjonen</h3>
+          <div class="decisions-list" id="decisionsList"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</div><!-- /.main -->
+
+<div class="footer">
+  Basert på: <strong>KI-kompasset: Et strategisk verktøy for å navigere KI-implementering</strong><br>
+  Joel W. Berge & Dan-Richard Knudsen, NHH Norwegian School of Economics
+</div>
+
+<script>
+// ──────────────────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────────────────
+let state = {
+  org: '',
+  facilitator: '',
+  decisionName: '',
+  decisionDesc: '',
+  freq: '',
+  stakeholders: '',
+  valueProposition: '',
+  sep1: 50, sep2: 50, reg: 'partial',
+  sepFinal: 50, sepNotes: '',
+  goal1: 50, goal2: 50, goal3: 50, goal4: 50,
+  goalFinal: 50, goalNotes: ''
+};
+
+let savedDecisions = [];
+let currentScreen = 0;
+const TOTAL_SCREENS = 6;
+
+// ──────────────────────────────────────────────────────────
+// NAVIGATION
+// ──────────────────────────────────────────────────────────
+function goTo(n) {
+  if (n === 4) computeAndRender();
+  if (n === 5) buildResults();
+
+  document.querySelectorAll('.screen').forEach((s,i) => {
+    s.classList.toggle('active', i === n);
+  });
+
+  // Update step indicator
+  for (let i = 0; i < 6; i++) {
+    const dot = document.getElementById('sdot-' + i);
+    dot.classList.remove('active','done');
+    if (i < n) dot.classList.add('done');
+    else if (i === n) dot.classList.add('active');
+  }
+  for (let i = 0; i < 5; i++) {
+    const line = document.getElementById('sline-' + i);
+    line.classList.toggle('done', i < n);
+  }
+
+  // Progress
+  document.getElementById('progressFill').style.width = (n / (TOTAL_SCREENS - 1) * 100) + '%';
+  currentScreen = n;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ──────────────────────────────────────────────────────────
+// SLIDERS
+// ──────────────────────────────────────────────────────────
+function updateSlider(sliderId, valId) {
+  const v = parseInt(document.getElementById(sliderId).value);
+  state[sliderId] = v;
+
+  // Update gradient
+  const el = document.getElementById(sliderId);
+  el.style.background = `linear-gradient(to right, var(--orange) 0%, var(--orange) ${v}%, var(--border) ${v}%, var(--border) 100%)`;
+
+  // Labels
+  let label = v < 30 ? 'Lav' : v < 50 ? 'Middels-lav' : v < 70 ? 'Middels' : v < 85 ? 'Middels-høy' : 'Høy';
+  const special = ['sepFinal','goalFinal'];
+  document.getElementById(valId).textContent = special.includes(sliderId) ? v + ' — ' + label : v;
+}
+
+// Initialize all sliders
+document.querySelectorAll('input[type="range"]').forEach(el => {
+  const v = parseInt(el.value);
+  el.style.background = `linear-gradient(to right, var(--orange) 0%, var(--orange) ${v}%, var(--border) ${v}%, var(--border) 100%)`;
+});
+
+// ──────────────────────────────────────────────────────────
+// RADIO
+// ──────────────────────────────────────────────────────────
+function selectRadio(name, value) {
+  document.querySelectorAll(`[name="${name}"]`).forEach(r => {
+    r.closest('.radio-option').classList.remove('selected');
+  });
+  const el = document.querySelector(`[name="${name}"][value="${value}"]`);
+  if (el) {
+    el.closest('.radio-option').classList.add('selected');
+    el.checked = true;
+    state[name] = value;
+  }
+}
+
+// ──────────────────────────────────────────────────────────
+// COMPUTE & RENDER COMPASS
+// ──────────────────────────────────────────────────────────
+function computeAndRender() {
+  // Gather state
+  state.org = document.getElementById('orgName').value;
+  state.facilitator = document.getElementById('facilitatorName').value;
+  state.decisionName = document.getElementById('decisionName').value || 'Ikke navngitt';
+  state.decisionDesc = document.getElementById('decisionDesc').value;
+  state.stakeholders = document.getElementById('stakeholders').value;
+  state.valueProposition = document.getElementById('valueProposition').value;
+  state.sepNotes = document.getElementById('sepNotes').value;
+  state.goalNotes = document.getElementById('goalNotes').value;
+
+  const sepX = parseInt(document.getElementById('sepFinal').value);
+  const goalY = parseInt(document.getElementById('goalFinal').value);
+  state.sepFinal = sepX;
+  state.goalFinal = goalY;
+
+  // Update axis bars
+  document.getElementById('sepScore').textContent = sepX + ' / 100';
+  document.getElementById('goalScore').textContent = goalY + ' / 100';
+  document.getElementById('sepBar').style.width = sepX + '%';
+  document.getElementById('goalBar').style.width = goalY + '%';
+
+  // Determine quadrant
+  const quadrant = getQuadrant(sepX, goalY);
+  state.quadrant = quadrant;
+
+  // Title
+  document.getElementById('compassTitle').textContent = 'Kompassdiagnose: ' + state.decisionName;
+  document.getElementById('compassSubtitle').textContent = 'Separabilitet: ' + sepX + '/100 · Målklarhet: ' + goalY + '/100 · Plassering: Kvadrant ' + quadrant.num + ' – ' + quadrant.name;
+
+  // Highlight active legend
+  ['q1','q2','q3','q4'].forEach(q => {
+    document.getElementById('leg-' + q).classList.remove('active-q');
+  });
+  document.getElementById('leg-' + quadrant.legId).classList.add('active-q');
+
+  // Draw canvas
+  drawCompass(sepX, goalY, quadrant);
+}
+
+function getQuadrant(sep, goal) {
+  if (goal >= 50 && sep < 50) return { num: 'I', name: 'Forsterket skjønn', legId: 'q1', color: '#3B82F6', bg: '#EFF6FF', emoji: '🎯' };
+  if (goal >= 50 && sep >= 50) return { num: 'II', name: 'Automatisert beslutning', legId: 'q2', color: '#10B981', bg: '#F0FDF4', emoji: '⚡' };
+  if (goal < 50 && sep < 50) return { num: 'III', name: 'Utforskende støtte', legId: 'q3', color: '#F97316', bg: '#FFF7ED', emoji: '🔭' };
+  return { num: 'IV', name: 'Strategisk autonomi', legId: 'q4', color: '#8B5CF6', bg: '#FAF5FF', emoji: '🧩' };
+}
+
+function drawCompass(sepX, goalY, quadrant) {
+  const canvas = document.getElementById('compassCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  const padX = 70, padY = 50;
+  const plotW = W - padX * 2, plotH = H - padY * 2;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background quadrants
+  const qColors = [
+    { x: padX, y: padY, w: plotW/2, h: plotH/2, color: '#F0FDF4', label: 'I\nForsterket skjønn', lx: padX + plotW/4, ly: padY + plotH/4 },
+    { x: padX + plotW/2, y: padY, w: plotW/2, h: plotH/2, color: '#DCFCE7', label: 'II\nAutomatisert beslutning', lx: padX + 3*plotW/4, ly: padY + plotH/4 },
+    { x: padX, y: padY + plotH/2, w: plotW/2, h: plotH/2, color: '#FFEDD5', label: 'III\nUtforskende støtte', lx: padX + plotW/4, ly: padY + 3*plotH/4 },
+    { x: padX + plotW/2, y: padY + plotH/2, w: plotW/2, h: plotH/2, color: '#F3E8FF', label: 'IV\nStrategisk autonomi', lx: padX + 3*plotW/4, ly: padY + 3*plotH/4 },
+  ];
+
+  // Note: axes: sep = x (left=low, right=high), goal = y (bottom=low, top=high)
+  // Canvas y is inverted: top=padY = high goal
+  // So: quadrant I = top-left (sep<50, goal>=50) = left half, top half (y < cy)
+  // quadrant II = top-right, III = bottom-left, IV = bottom-right
+
+  const bgData = [
+    { x: padX, y: padY, w: plotW/2, h: plotH/2, color: '#EFF6FF', num: 'I', name: 'Forsterket skjønn', qcolor: '#3B82F6' },
+    { x: cx, y: padY, w: plotW/2, h: plotH/2, color: '#DCFCE7', num: 'II', name: 'Automatisert beslutning', qcolor: '#10B981' },
+    { x: padX, y: cy, w: plotW/2, h: plotH/2, color: '#FFEDD5', num: 'III', name: 'Utforskende støtte', qcolor: '#F97316' },
+    { x: cx, y: cy, w: plotW/2, h: plotH/2, color: '#F3E8FF', num: 'IV', name: 'Strategisk autonomi', qcolor: '#8B5CF6' },
+  ];
+
+  bgData.forEach(q => {
+    ctx.fillStyle = q.color;
+    ctx.fillRect(q.x, q.y, q.w, q.h);
+
+    // Border
+    ctx.strokeStyle = '#E5E7EB';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(q.x, q.y, q.w, q.h);
+
+    // Label
+    ctx.font = 'bold 11px Segoe UI, system-ui, sans-serif';
+    ctx.fillStyle = q.qcolor;
+    ctx.textAlign = 'center';
+    ctx.fillText('Kvadrant ' + q.num, q.x + q.w/2, q.y + 22);
+    ctx.font = '10px Segoe UI, system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillText(q.name, q.x + q.w/2, q.y + 36);
+  });
+
+  // Highlight active quadrant
+  const activeQ = bgData.find(q => q.num === quadrant.num);
+  if (activeQ) {
+    ctx.strokeStyle = quadrant.color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(activeQ.x + 2, activeQ.y + 2, activeQ.w - 4, activeQ.h - 4);
+  }
+
+  // Axes
+  ctx.strokeStyle = '#374151';
+  ctx.lineWidth = 2;
+  // X axis (separabilitet) — horizontal through cy
+  ctx.beginPath(); ctx.moveTo(padX, cy); ctx.lineTo(padX + plotW, cy); ctx.stroke();
+  // Y axis (målklarhet) — vertical through cx
+  ctx.beginPath(); ctx.moveTo(cx, padY); ctx.lineTo(cx, padY + plotH); ctx.stroke();
+
+  // Axis arrows
+  ctx.fillStyle = '#374151';
+  // X right arrow
+  ctx.beginPath(); ctx.moveTo(padX + plotW, cy); ctx.lineTo(padX + plotW - 10, cy - 5); ctx.lineTo(padX + plotW - 10, cy + 5); ctx.closePath(); ctx.fill();
+  // Y top arrow
+  ctx.beginPath(); ctx.moveTo(cx, padY); ctx.lineTo(cx - 5, padY + 10); ctx.lineTo(cx + 5, padY + 10); ctx.closePath(); ctx.fill();
+
+  // Axis labels
+  ctx.font = 'bold 12px Segoe UI, system-ui, sans-serif';
+  ctx.fillStyle = '#1A1A2E';
+  ctx.textAlign = 'center';
+  ctx.fillText('SEPARABILITET', cx, H - 10);
+  ctx.save();
+  ctx.translate(14, cy);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('MÅLKLARHET', 0, 0);
+  ctx.restore();
+
+  // Sub-labels
+  ctx.font = '10px Segoe UI, system-ui, sans-serif';
+  ctx.fillStyle = '#6B7280';
+  ctx.textAlign = 'left';
+  ctx.fillText('← Lav', padX, cy + 16);
+  ctx.textAlign = 'right';
+  ctx.fillText('Høy →', padX + plotW, cy + 16);
+  ctx.textAlign = 'center';
+  ctx.fillText('Høy ↑', cx + 28, padY + 14);
+  ctx.fillText('↓ Lav', cx + 24, padY + plotH - 6);
+
+  // Plot point
+  const px = padX + (sepX / 100) * plotW;
+  const py = padY + ((100 - goalY) / 100) * plotH;
+
+  // Glow effect
+  const gradient = ctx.createRadialGradient(px, py, 2, px, py, 22);
+  gradient.addColorStop(0, quadrant.color + 'AA');
+  gradient.addColorStop(1, quadrant.color + '00');
+  ctx.fillStyle = gradient;
+  ctx.beginPath(); ctx.arc(px, py, 22, 0, Math.PI * 2); ctx.fill();
+
+  // Point
+  ctx.beginPath();
+  ctx.arc(px, py, 10, 0, Math.PI * 2);
+  ctx.fillStyle = quadrant.color;
+  ctx.fill();
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Label
+  const labelX = px > cx ? px - 14 : px + 14;
+  const labelAlign = px > cx ? 'right' : 'left';
+  const labelY = py < cy ? py + 24 : py - 16;
+  ctx.font = 'bold 11px Segoe UI, system-ui, sans-serif';
+  ctx.fillStyle = quadrant.color;
+  ctx.textAlign = labelAlign;
+  const shortName = (state.decisionName || 'Beslutning').substring(0, 22);
+  ctx.fillText(shortName, labelX, labelY);
+
+  // Crosshair lines (dashed)
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = quadrant.color + '66';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(px, padY); ctx.lineTo(px, padY + plotH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(padX, py); ctx.lineTo(padX + plotW, py); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// ──────────────────────────────────────────────────────────
+// BUILD RESULTS
+// ──────────────────────────────────────────────────────────
+function buildResults() {
+  const sep = state.sepFinal;
+  const goal = state.goalFinal;
+  const q = state.quadrant || getQuadrant(sep, goal);
+  state.quadrant = q;
+
+  // Summary table
+  document.getElementById('sum-org').textContent = state.org || '(ikke angitt)';
+  document.getElementById('sum-dec').textContent = state.decisionName;
+  document.getElementById('sum-val').textContent = state.valueProposition || '(ikke angitt)';
+  document.getElementById('sum-sep').textContent = sep + '/100 — ' + scoreLabel(sep);
+  document.getElementById('sum-goal').textContent = goal + '/100 — ' + scoreLabel(goal);
+  document.getElementById('sum-quad').textContent = 'Kvadrant ' + q.num + ': ' + q.emoji + ' ' + q.name;
+
+  // Hero
+  const hero = document.getElementById('resultHero');
+  hero.className = 'result-hero result-q' + q.num.toLowerCase().replace('i','').replace('i','') ;
+  const qMap = { 'I':'result-q1','II':'result-q2','III':'result-q3','IV':'result-q4' };
+  hero.className = 'result-hero ' + qMap[q.num];
+  document.getElementById('resultBadge').textContent = 'Kvadrant ' + q.num + ' — ' + q.name;
+  document.getElementById('resultBadge').style.background = q.color + '22';
+  document.getElementById('resultBadge').style.color = q.color;
+  document.getElementById('resultH2').textContent = q.emoji + ' ' + q.name;
+  document.getElementById('resultSubtitle').textContent = getSubtitle(q.num);
+  document.getElementById('resultTitle').innerHTML = 'Diagnose: ' + q.emoji + ' ' + q.name;
+
+  // Content
+  document.getElementById('resultContent').innerHTML = getResultContent(q.num, sep, goal);
+
+  // Next steps
+  document.getElementById('nextSteps').innerHTML = getNextSteps(q.num).map((s,i) =>
+    `<div class="next-step-item"><div class="step-num">${i+1}</div><div><h4>${s.title}</h4><p>${s.desc}</p></div></div>`
+  ).join('');
+
+  // Save decision
+  saveDecision(q);
+
+  // Update session counter
+  document.getElementById('sessionDecisions').textContent = savedDecisions.length + ' beslutning' + (savedDecisions.length !== 1 ? 'er' : '') + ' kartlagt';
+}
+
+function scoreLabel(v) {
+  if (v < 25) return 'Lav';
+  if (v < 50) return 'Middels-lav';
+  if (v < 75) return 'Middels-høy';
+  return 'Høy';
+}
+
+function getSubtitle(q) {
+  const s = {
+    'I': 'KI støtter, mennesket er ansvarlig. Menneskelig vurdering er en kjernedel av verdiforslaget.',
+    'II': 'KI beslutter, mennesket håndterer unntak. Automatisering er den riktige veien fremover.',
+    'III': 'KI gir innsikt, mennesket definerer mål. Bruk KI utforskende, ikke styrende.',
+    'IV': 'KI handler innenfor strategisk definerte rammer. Kritisk: definer hvilke mål KI optimaliserer mot.',
+  };
+  return s[q];
+}
+
+function getResultContent(q, sep, goal) {
+  const content = {
+    'I': {
+      what: `Beslutningen har et tydelig mål, men menneskelig vurdering er uløselig knyttet til prosessen. KI bør fungere som et støtteverktøy som forsterker beslutningstakers evne — ikke erstatter den. Verdien av virksomhetens verdiforslag er nettopp koblet til menneskelig ansvar og faglig skjønn.`,
+      how: [
+        'La KI flagge avvik, anomalier og risikoområder — men la mennesket vurdere hva de betyr',
+        'Bruk KI til å utfordre antakelser og presentere alternative perspektiver',
+        'Bygg KI-støtte som gjør menneskelige beslutningstakere raskere, ikke overfødige',
+        'Dokumenter hvem som tar den endelige beslutningen og er ansvarlig for utfallet'
+      ],
+      risk: 'Jage effektivitet på bekostning av ansvar. Å automatisere ut den menneskelige vurderingen risikerer å erodere legitimiteten som er selve verdiforslaget. Kunder og omgivelser betaler for ekspertisen og ansvarligheten, ikke bare utfallet.',
+      example: 'Revisjon (PwC kan flagge avvik med KI, men revisjonen er uløselig knyttet til menneskelig attestasjon), juridisk rådgivning, medisinsk diagnose der KI kan styrke legens vurdering uten å erstatte den.'
+    },
+    'II': {
+      what: `Målet er presist og stabilt, og prediksjon kan brukes direkte uten menneskelig vurdering i hvert enkelt tilfelle. Dette er den kvadranten med størst effektiviseringspotensial. Menneskelig involvering bør kun skje ved unntak og klager.`,
+      how: [
+        'Automatiser standardbeslutninger fullt ut — menneskelig involvering i enkelttilfeller er unødvendig',
+        'Design systemet slik at mennesker håndterer unntak, kanter og eskalering',
+        'Bygg overvåkning og audit-spor for å fange systematiske feil i stor skala',
+        'Invester i datakvalitet og modellvedlikehold — dette er nå en kjerneaktivitet'
+      ],
+      risk: 'Å holde fast på manuelle prosesser av vane. Dersom organisasjonen ikke omstrukturerer rundt KI-prediksjoner, blir menneskene flaskehalsen og organisasjonen taper konkurransekraft mot aktører som automatiserer fullt ut.',
+      example: 'Skatteetatens automatiske kontroll av MVA-meldinger, bankenes enkle kredittvedtak, automatisk svindeldeteksjon, pakkeleveringsruting.'
+    },
+    'III': {
+      what: `Verken målet er klart nok til å automatiseres presist, eller kan menneskelig vurdering fjernes. Dette er den kvadranten der KI har størst potensial som tankepartner og støtteverktøy, men minst potensial for fullautomatisering.`,
+      how: [
+        'Bruk KI til å generere innsikt, mønstre og alternativer — men beslutningstaker gjør vurderingene',
+        'Bruk KI utforskende: «hva ser vi ikke?» ikke «hva skal vi gjøre?»',
+        'Invester i å gjøre målet klarere over tid — det kan flytte dere mot kvadrant I eller II',
+        'Vær eksplisitt om at KI-anbefalinger er input, ikke beslutninger'
+      ],
+      risk: 'Å automatisere vurderinger i en situasjon der dette undergraver troverdigheten. Dersom KI tar redaksjonelle beslutninger basert på klikk alene, risikerer avisen å miste sin legitimitet og plass som seriøs aktør.',
+      example: 'Redaksjonelle beslutninger (hva publiseres?), strategisk prioritering, kandidatvurdering i rekruttering, kreative beslutninger i innholdsproduksjon.'
+    },
+    'IV': {
+      what: `KI kan teknisk sett operere uten menneskelig vurdering i hvert tilfelle, men målene er vanskelige å formulere eksplisitt. Dette er den farligste kvadranten for feildiagnose: det er fristende å automatisere fordi det teknisk sett er mulig, men risikoen er å optimalisere feil mål med stor hastighet og skala.`,
+      how: [
+        'STOPP: Definer eksplisitt hvilke mål KI skal optimalisere mot FØR implementering',
+        'Spør: Er dette målet i tråd med hva kundene faktisk verdsetter i verdiforslaget?',
+        'Sett etiske og strategiske rammer som KI opererer innenfor — ikke bare tekniske',
+        'Evaluer regelmessig om KI-handlinger er konsistente med strategien og verdiskapningen'
+      ],
+      risk: 'At KI optimaliserer feil mål i stor skala. Uber skalerte et snevert effektivitetsmål fremfor det kundene verdsatte: rettferdige priser. Resultatet var omdømmetap. Bulder Bank lyktes fordi de definerte strategisk at KI skulle automatisere et løfte til kundene.',
+      example: 'Dynamisk prising (Uber vs. flyselskaper), anbefalingssystemer (Netflix, TikTok), personalisering av kundekommunikasjon, automatisert rentejustering (Bulder Bank).'
+    }
+  };
+
+  const c = content[q];
+  return `
+    <div class="insight-box">
+      <div class="icon">💡</div>
+      <div>
+        <h4>Hva dette betyr for ${state.decisionName || 'denne beslutningen'}</h4>
+        <p>${c.what}</p>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <h3>✅ Slik bør KI brukes i denne kvadranten</h3>
+      <ul>${c.how.map(h => `<li>${h}</li>`).join('')}</ul>
+    </div>
+
+    <div class="danger-box">
+      <div class="icon">⚠️</div>
+      <div>
+        <h4>Feildiagnose-risiko i Kvadrant ${q}</h4>
+        <p>${c.risk}</p>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <h3>📌 Eksempler fra kvadrant ${q}</h3>
+      <ul><li>${c.example}</li></ul>
+    </div>
+
+    ${getBoundaryWarning(sep, goal)}
+  `;
+}
+
+function getBoundaryWarning(sep, goal) {
+  const nearBoundary = (Math.abs(sep - 50) < 15) || (Math.abs(goal - 50) < 15);
+  if (!nearBoundary) return '';
+  return `
+    <div class="insight-box">
+      <div class="icon">🔄</div>
+      <div>
+        <h4>Grensesone: vurder begge sider</h4>
+        <p>Scoren din er nær grensen mellom kvadranter. Det kan være verdt å diskutere om dere plasserer dere noe annerledes, og hva konsekvensene er av å bevege seg i begge retninger. Kompasset er ikke statisk — revisiter posisjonen jevnlig ettersom teknologi og rammeverk endres.</p>
+      </div>
+    </div>
+  `;
+}
+
+function getNextSteps(q) {
+  const steps = {
+    'I': [
+      { title: 'Kartlegg hvor KI kan forsterke', desc: 'Identifiser konkrete steder i prosessen der KI kan flagge avvik, berike beslutningsgrunnlag eller fremskynde informasjonsinnhenting uten å ta selve beslutningen.' },
+      { title: 'Forankre ansvarsstrukturen', desc: 'Dokumenter tydelig hvem som er ansvarlig for beslutningene. Sørg for at KI-bruk ikke forvitrer ansvarslinjer.' },
+      { title: 'Kommuniser verdiforslaget', desc: 'Kunder og interessenter bør forstå at menneskelig vurdering fortsatt er kjernen — og at KI gjør beslutningstakerne bedre, ikke erstatter dem.' },
+      { title: 'Overvåk legitimitetsgrunnlaget', desc: 'Følg med på om kundenes oppfatning av verdiforslaget endres over tid. Stilles det spørsmål ved legitimiteten?' }
+    ],
+    'II': [
+      { title: 'Lag en automatiseringsplan', desc: 'Kartlegg alle manuelle steg i beslutningsprosessen som kan elimineres. Kalkuler gevinsten av full automatisering.' },
+      { title: 'Design unntakshåndteringen', desc: 'Definer klart hvilke tilfeller som skal eskaleres til mennesker, og bygg enkle kanaler for dette.' },
+      { title: 'Invester i datainfrastuktur og audit', desc: 'Automatiserte beslutninger i stor skala krever god datakvalitet, overvåkning og sporbarhet.' },
+      { title: 'Vurder konkurransesituasjonen', desc: 'Er konkurrenter allerede her? Hva er kostnaden av å ikke automatisere i dag?' }
+    ],
+    'III': [
+      { title: 'Bruk KI som tankepartner, ikke beslutningstaker', desc: 'Implementer KI-verktøy som presenterer innsikt, mønstre og alternativer — men der beslutningstaker aktivt gjør vurderingen.' },
+      { title: 'Arbeid med å klargjøre målet', desc: 'Hva er faktisk suksess her? Desto klarere målet blir over tid, desto mer kan KI bidra. Dette er et lederoppgave, ikke et IT-spørsmål.' },
+      { title: 'Bygg kultur for kritisk KI-bruk', desc: 'Lær opp beslutningstakere til å bruke KI-innsikt uten å abdisere fra egne vurderinger.' },
+      { title: 'Revisit posisjonen jevnlig', desc: 'Etter hvert som KI-kapabiliteter og intern målklarhet øker, kan dere flytte mot Kvadrant I eller II.' }
+    ],
+    'IV': [
+      { title: '🚨 Definer mål eksplisitt FØR implementering', desc: 'Dette er det viktigste steget. Spør: Hva er det kundene faktisk verdsetter, og optimaliserer KI mot det? Ikke implementer før svaret er klart.' },
+      { title: 'Test mot verdiforslaget', desc: 'Vil KI-handlingene konsekvent bygge opp under eller undergrave verdiforslaget? Bruk Bulder Bank som referanse: de valgte å automatisere et løfte til kundene.' },
+      { title: 'Sett etiske og strategiske grenser', desc: 'Definer hva KI IKKE skal optimalisere mot, selv om det teknisk sett er mulig og lønnsomt på kort sikt.' },
+      { title: 'Bygg inn løpende strategisk revisjon', desc: 'KI som handler autonomt på uklare mål krever tettere oppfølging. Sett opp regelmessig gjennomgang av om KI faktisk handler i tråd med strategien.' }
+    ]
+  };
+  return steps[q];
+}
+
+// ──────────────────────────────────────────────────────────
+// SAVE & MULTIPLE DECISIONS
+// ──────────────────────────────────────────────────────────
+function saveDecision(q) {
+  const decision = {
+    name: state.decisionName,
+    sep: state.sepFinal,
+    goal: state.goalFinal,
+    quadrant: q,
+    timestamp: new Date().toLocaleTimeString('no-NO', {hour:'2-digit',minute:'2-digit'})
+  };
+
+  // Avoid duplicates
+  const existing = savedDecisions.findIndex(d => d.name === decision.name);
+  if (existing >= 0) savedDecisions[existing] = decision;
+  else savedDecisions.push(decision);
+
+  renderDecisionsList();
+}
+
+function renderDecisionsList() {
+  if (savedDecisions.length < 2) return;
+
+  const container = document.getElementById('prevDecisions');
+  const list = document.getElementById('decisionsList');
+  container.style.display = 'block';
+
+  list.innerHTML = savedDecisions.map((d,i) => {
+    const qColors = { 'I': '#3B82F6', 'II': '#10B981', 'III': '#F97316', 'IV': '#8B5CF6' };
+    const color = qColors[d.quadrant.num];
+    return `
+      <div class="decision-chip">
+        <div style="flex:1">
+          <strong>${d.name}</strong>
+          <span style="color:var(--text-muted); font-size:0.75rem"> · ${d.timestamp}</span>
+        </div>
+        <span class="q-tag" style="background:${color}22; color:${color}">
+          K${d.quadrant.num}: ${d.quadrant.name}
+        </span>
+      </div>
+    `;
+  }).join('');
+}
+
+function newDecision() {
+  // Reset form fields but keep org name
+  const org = state.org;
+  const fac = state.facilitator;
+
+  document.getElementById('decisionName').value = '';
+  document.getElementById('decisionDesc').value = '';
+  document.getElementById('stakeholders').value = '';
+  document.getElementById('valueProposition').value = '';
+  document.getElementById('sepNotes').value = '';
+  document.getElementById('goalNotes').value = '';
+
+  // Reset sliders
+  ['sep1','sep2','sepFinal','goal1','goal2','goal3','goal4','goalFinal'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = 50;
+    el.style.background = 'linear-gradient(to right, var(--orange) 0%, var(--orange) 50%, var(--border) 50%, var(--border) 100%)';
+    const valId = id + 'val';
+    const velEl = document.getElementById(valId);
+    if (velEl) velEl.textContent = '50' + (['sepFinal','goalFinal'].includes(id) ? ' — Middels' : '');
+  });
+
+  // Deselect radios
+  document.querySelectorAll('.radio-option').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+
+  state = { ...state, org, facilitator: fac };
+
+  goTo(1);
+}
+
+// ──────────────────────────────────────────────────────────
+// PRINT STYLES
+// ──────────────────────────────────────────────────────────
+const printStyle = document.createElement('style');
+printStyle.textContent = `
+  @media print {
+    .header, .progress-bar, .step-indicator, .action-row, .btn, .print-btn { display: none !important; }
+    .screen { display: block !important; }
+    .card { box-shadow: none; border: 1px solid #ccc; margin-bottom: 20px; }
+    body { background: white; }
+    #screen-0, #screen-1, #screen-2, #screen-3 { display: none !important; }
+  }
+`;
+document.head.appendChild(printStyle);
+
+// ──────────────────────────────────────────────────────────
+// INIT SLIDERS
+// ──────────────────────────────────────────────────────────
+['sep1','sep2','sepFinal','goal1','goal2','goal3','goal4','goalFinal'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    const v = parseInt(el.value);
+    el.style.background = `linear-gradient(to right, var(--orange) 0%, var(--orange) ${v}%, var(--border) ${v}%, var(--border) 100%)`;
+  }
+});
+</script>
+</body>
+</html>
